@@ -1,0 +1,9 @@
+---
+
+- name: Install basic utilities
+  ansible.builtin.apt:
+    update_cache: yes
+    pkg:
+      - nfs-common
+      - curl
+      - git

@@ -1,0 +1,20 @@
+---
+- hosts: all
+  gather_facts: yes
+  become: yes
+  roles:
+    - role: all
+
+- hosts: controlplane
+  gather_facts: yes
+  become: yes
+  roles:
+    - role: controlplane
+
+- hosts: worker
+  gather_facts: yes
+  become: yes
+  roles:
+    - role: worker
+
+  

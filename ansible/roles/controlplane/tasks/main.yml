@@ -1,0 +1,55 @@
+---
+- name: Install k3s
+  ansible.builtin.shell: |
+    curl -sfL https://get.k3s.io | sh -
+
+- name: wait for node-token file to appear
+  ansible.builtin.wait_for:
+    path: /var/lib/rancher/k3s/server/node-token
+
+- name: Store server folder permissions
+  ansible.builtin.stat:
+    path: /var/lib/rancher/k3s/server
+  register: p
+
+- name: change folder permissions
+  ansible.builtin.file:
+    path: /var/lib/rancher/k3s/server
+    mode: "g+rx,o+rx"
+
+- name: read-node-token content
+  ansible.builtin.slurp:
+    src: /var/lib/rancher/k3s/server/node-token
+  register: node_token
+
+- name: create ansible fact from node-token
+  ansible.builtin.set_fact:
+    token: "{{ node_token.content | b64decode | regex_replace('
+
+      ', '') }}"
+
+- name: restore node token folder permissions
+  ansible.builtin.file:
+    path: /var/lib/rancher/k3s/server
+    mode: "{{ p.stat.mode}}"
+
+- name: Create directory ~/.kube
+  ansible.builtin.file:
+    path: ~{{ansible_user}}/.kube
+    state: directory
+    owner: "{{ ansible_user }}"
+    mode: "u=rwx,g=rx,o="
+
+- name: Copy kubeconfig file to user directory
+  ansible.builtin.copy:
+    src: /etc/rancher/k3s/k3s.yaml
+    dest: ~{{ansible_user}}/.kube/config
+    remote_src: yes
+    owner: "{{ ansible_user }}"
+    mode: "u=rw,g=,o="
+
+- name: add KUBECONFIG environment variable to .bashrc
+  ansible.builtin.lineinfile:
+    path: ~{{ansible_user}}/.bashrc
+    regexp: "^export KUBECONFIG.*$"
+    line: "export KUBECONFIG=~/.kube/config"

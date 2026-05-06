@@ -1,0 +1,4 @@
+---
+- name: install and join cluster 
+  ansible.builtin.shell: 
+    cmd: curl -sfL https://get.k3s.io | K3S_TOKEN={{hostvars[groups['controlplane'][0]].token}} K3S_URL=https://{{hostvars[groups['controlplane'][0]]['ansible_default_ipv4']['address']}}:6443 sh -
